@@ -40,3 +40,4 @@ label{display:block;font-size:13px;font-weight:600;margin:12px 0 5px;color:var(-
 .msg{color:var(--mut);font-size:14px;margin-top:12px;min-height:20px}
 footer{text-align:center;color:var(--mut);font-size:13px;padding:0 20px 28px}
 .set{margin-bottom:24px}
+.apply{margin-top:28px}.apply h3{margin-bottom:4px}.ct{display:flex;flex-direction:column;gap:6px;margin-top:10px}.ct a{color:var(--ac2);text-decoration:none;font-weight:600}
