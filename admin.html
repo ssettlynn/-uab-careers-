@@ -8,21 +8,33 @@
 const $=s=>document.querySelector(s),app=$('#app');
 function h(t,a,...c){const e=document.createElement(t);for(const k in a||{}){if(k==='class')e.className=a[k];else if(k.slice(0,2)==='on')e.addEventListener(k.slice(2),a[k]);else e.setAttribute(k,a[k])}c.flat().forEach(x=>{if(x!=null&&x!==false)e.append(x)});return e}
 const meta=j=>[j.dept,j.location,j.type].filter(Boolean).join(' · ');
-const K='uabAdmin';let cfg=JSON.parse(localStorage.getItem(K)||'{}'),jobs=[],sha=null,editing=null,msg='',ready=false;
+const K='uabAdmin';let cfg=JSON.parse(localStorage.getItem(K)||'{}'),jobs=[],contact={},sha=null,editing=null,msg='',ready=false;
 const api=()=>'https://api.github.com/repos/'+cfg.repo+'/contents/jobs.json';
 const hd=()=>({Authorization:'Bearer '+cfg.token,Accept:'application/vnd.github+json'});
 async function load(){const r=await fetch(api()+'?ref='+(cfg.branch||'main')+'&t='+Date.now(),{headers:hd()});
  if(r.status===404){jobs=[];sha=null;return}if(!r.ok)throw new Error('Could not load jobs.json ('+r.status+')');
- const d=await r.json();sha=d.sha;jobs=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(d.content.replace(/\n/g,'')),c=>c.charCodeAt(0)))).jobs||[]}
-async function save(){msg='Saving…';draw();try{const body=JSON.stringify({jobs},null,2),b=btoa(String.fromCharCode(...new TextEncoder().encode(body)));
+ const d=await r.json();sha=d.sha;const p=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(d.content.replace(/\n/g,'')),c=>c.charCodeAt(0))));jobs=p.jobs||[];contact=p.contact||{}}
+async function save(){msg='Saving…';draw();try{const body=JSON.stringify({jobs,contact},null,2),b=btoa(String.fromCharCode(...new TextEncoder().encode(body)));
  const r=await fetch(api(),{method:'PUT',headers:hd(),body:JSON.stringify({message:'Update jobs',content:b,sha:sha||undefined,branch:cfg.branch||'main'})});
  if(!r.ok)throw new Error('Save failed ('+r.status+'). Check repository and token.');sha=(await r.json()).content.sha;msg='Saved. The public page updates in about a minute.'}catch(e){msg=e.message}draw()}
 function settings(){const f={repo:h('input',{value:cfg.repo||'',placeholder:'username/repository'}),branch:h('input',{value:cfg.branch||'main'}),token:h('input',{type:'password',value:cfg.token||'',placeholder:'GitHub access token'})};
- return h('div',{class:'card set'},h('h3',null,'Connection'),h('label',null,'GitHub repository'),f.repo,h('label',null,'Job requirements'),f.reqs,h('div',{class:'acts'},h('button',{class:'btn',onclick:go},j?'Save changes':'Publish position'),j&&h('button',{class:'btn g',onclick:()=>{editing=null;draw()}},'Cancel')));
+ return h('div',{class:'card set'},h('h3',null,'Connection'),h('label',null,'GitHub repository'),f.repo,h('div',{class:'row'},h('div',null,h('label',null,'Branch'),f.branch),h('div',null,h('label',null,'Access token'),f.token)),
+  h('div',{class:'acts'},h('button',{class:'btn',onclick:async()=>{cfg={repo:f.repo.value.trim(),branch:f.branch.value.trim()||'main',token:f.token.value.trim()};localStorage.setItem(K,JSON.stringify(cfg));msg='Connecting…';draw();try{await load();ready=true;msg='Connected.'}catch(e){msg=e.message}draw()}},'Connect')),h('div',{class:'msg'},msg))}
+function manager(){const j=editing?jobs.find(x=>x.id===editing):null,v=k=>j?j[k]:'';
+ const f={title:h('input',{value:v('title'),placeholder:'e.g. Creative Supervisor'}),dept:h('input',{value:v('dept'),placeholder:'e.g. Marketing'}),loc:h('input',{value:v('location'),placeholder:'e.g. Yangon'}),type:h('select',null,['Full-time','Part-time','Contract','Internship'].map(o=>h('option',{value:o},o))),reqs:h('textarea',{placeholder:'One requirement per line'})};
+ f.type.value=j&&j.type||'Full-time';f.reqs.value=j?j.reqs.join('\n'):'';
+ const go=()=>{const t=f.title.value.trim();if(!t){msg='Job title is required.';draw();return}const o={id:j?j.id:Date.now().toString(36),title:t,dept:f.dept.value.trim(),location:f.loc.value.trim(),type:f.type.value,reqs:f.reqs.value.split('\n').map(s=>s.trim()).filter(Boolean)};
+  if(j)jobs[jobs.indexOf(j)]=o;else jobs.push(o);editing=null;save()};
+ const form=h('div',{class:'card'},h('h3',null,j?'Edit position':'Add new position'),h('label',null,'Job title'),f.title,h('div',{class:'row'},h('div',null,h('label',null,'Department'),f.dept),h('div',null,h('label',null,'Location'),f.loc)),
+  h('label',null,'Employment type'),f.type,h('label',null,'Job requirements'),f.reqs,h('div',{class:'acts'},h('button',{class:'btn',onclick:go},j?'Save changes':'Publish position'),j&&h('button',{class:'btn g',onclick:()=>{editing=null;draw()}},'Cancel')));
  const rows=jobs.length?jobs.map(x=>{let a=false;const del=h('button',{class:'btn d s'},'Delete');
   del.onclick=()=>{if(!a){a=true;del.textContent='Confirm?';setTimeout(()=>{a=false;del.textContent='Delete'},3000);return}jobs=jobs.filter(y=>y.id!==x.id);editing=null;save()};
-  return h('div',{class:'li'},h('div',null,h('div',{class:'t'},x.title)),h('div',{class:'acts',style:'margin:0'},h('button',{class:'btn g s',onclick:()=>{editing=x.id;draw();scrollTo(0,0)}},'Edit'),del))}):[h('div',{class:'empty'},'No positions yet.')];
- return [h('div',{class:'grid'},form,h('div',{class:'card'},h('h3',null,'Current positions ('+jobs.length+')'),rows)),h('div',{class:'msg'},msg)]}
-function draw(){app.replaceChildren(h('h1',null,'Admin Dashboard'),h('p',{class:'sub'},'Add or update job titles and requirements. Saved changes appear on the public Careers page.'),...[ready?manager():settings()].flat())}
+  return h('div',{class:'li'},h('div',null,h('div',{class:'t'},x.title),h('div',{class:'m'},meta(x))),h('div',{class:'acts',style:'margin:0'},h('button',{class:'btn g s',onclick:()=>{editing=x.id;draw();scrollTo(0,0)}},'Edit'),del))}):[h('div',{class:'empty'},'No positions yet.')];
+ const ci={email:h('input',{type:'email',value:contact.email||'',placeholder:'name@example.com'}),phone:h('input',{value:contact.phone||'',placeholder:'+95 9 xxx xxx xxx'}),viber:h('input',{value:contact.viber||'',placeholder:'+95 9 xxx xxx xxx'})};
+ const cc=h('div',{class:'card',style:'margin-top:24px'},h('h3',null,'How to apply (contact)'),h('p',{class:'m'},'Shown on the public page so applicants know where to send their CV. Leave a field empty to hide it.'),
+  h('label',null,'Email'),ci.email,h('div',{class:'row'},h('div',null,h('label',null,'Phone'),ci.phone),h('div',null,h('label',null,'Viber number'),ci.viber)),
+  h('div',{class:'acts'},h('button',{class:'btn',onclick:()=>{contact={email:ci.email.value.trim(),phone:ci.phone.value.trim(),viber:ci.viber.value.trim()};save()}},'Save contact')));
+ return [h('div',{class:'grid'},form,h('div',{class:'card'},h('h3',null,'Current positions ('+jobs.length+')'),rows)),cc,h('div',{class:'msg'},msg)]}
+function draw(){app.replaceChildren(h('h1',null,'Admin Dashboard'),h('p',{class:'sub'},'Add or update positions, requirements and the contact details for applicants. Saved changes appear on the public page.'),...[ready?manager():settings()].flat())}
 draw();if(cfg.token&&cfg.repo)load().then(()=>{ready=true;draw()}).catch(e=>{msg=e.message;draw()});
 </script></body></html>
