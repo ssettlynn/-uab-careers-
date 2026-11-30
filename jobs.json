@@ -3,9 +3,6 @@
     {
       "id": "a1",
       "title": "Creative Supervisor",
-      "dept": "Marketing & Brand",
-      "location": "Yangon",
-      "type": "Full-time",
       "reqs": [
         "Bachelor’s degree in design, media or a related field",
         "3+ years of experience leading creative work",
@@ -16,9 +13,6 @@
     {
       "id": "a2",
       "title": "UI/UX Designer",
-      "dept": "Digital Banking",
-      "location": "Yangon",
-      "type": "Full-time",
       "reqs": [
         "Proficiency in Figma",
         "Experience with user research and prototyping",
@@ -29,9 +23,6 @@
     {
       "id": "a3",
       "title": "AI & Automation Officer",
-      "dept": "Technology",
-      "location": "Yangon",
-      "type": "Full-time",
       "reqs": [
         "Degree in computer science or related field",
         "Hands-on experience with AI tools and prompting",
