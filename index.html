@@ -1,0 +1,20 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>uab Careers</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="style.css"></head><body>
+<header><div class="bar"><img alt="uab Connect. Create. Change." src="logo.png"><nav><a href="index.html" class="on">Careers</a></nav></div></header>
+<main id="app"></main><footer>© uab · Connect. Create. Change.</footer>
+<script>
+const $=s=>document.querySelector(s),app=$('#app');
+function h(t,a,...c){const e=document.createElement(t);for(const k in a||{}){if(k==='class')e.className=a[k];else if(k.slice(0,2)==='on')e.addEventListener(k.slice(2),a[k]);else e.setAttribute(k,a[k])}c.flat().forEach(x=>{if(x!=null&&x!==false)e.append(x)});return e}
+const meta=j=>[j.dept,j.location,j.type].filter(Boolean).join(' · ');
+let jobs=[],q='';
+function pub(){const list=h('div'),box=h('input',{type:'search',placeholder:'Search job titles or departments','aria-label':'Search jobs'});
+ const draw=()=>{list.replaceChildren();const k=q.trim().toLowerCase();const js=jobs.filter(j=>!k||(j.title+' '+meta(j)).toLowerCase().includes(k));
+  if(!js.length){list.append(h('div',{class:'empty'},jobs.length?'No matching positions.':'No open positions at the moment.'));return}
+  js.forEach(j=>{const hd=h('button',{class:'head','aria-expanded':'false'},h('div',null,h('div',{class:'t'},j.title),h('div',{class:'m'},meta(j))),h('span',{class:'chev'}));
+   const pn=h('div',{class:'panel',hidden:''},h('h4',null,'Requirements'),h('ul',null,j.reqs.map(r=>h('li',null,r))));const it=h('div',{class:'job'},hd,pn);
+   hd.onclick=()=>{const o=pn.hidden;pn.hidden=!o;it.classList.toggle('open',o);hd.setAttribute('aria-expanded',o)};list.append(it)})};
+ box.oninput=()=>{q=box.value;draw()};draw();
+ app.replaceChildren(h('h1',null,'Open Positions'),h('p',{class:'sub'},'Explore roles at uab and see what each position requires.'),box,list)}
+fetch('jobs.json?'+Date.now()).then(r=>r.json()).then(d=>{jobs=d.jobs||[];pub()}).catch(()=>{app.replaceChildren(h('div',{class:'empty'},'Unable to load positions.'))});
+</script></body></html>
