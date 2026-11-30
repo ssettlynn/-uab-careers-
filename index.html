@@ -7,14 +7,19 @@
 const $=s=>document.querySelector(s),app=$('#app');
 function h(t,a,...c){const e=document.createElement(t);for(const k in a||{}){if(k==='class')e.className=a[k];else if(k.slice(0,2)==='on')e.addEventListener(k.slice(2),a[k]);else e.setAttribute(k,a[k])}c.flat().forEach(x=>{if(x!=null&&x!==false)e.append(x)});return e}
 const meta=j=>[j.dept,j.location,j.type].filter(Boolean).join(' · ');
-let jobs=[],q='';
-function pub(){const list=h('div'),box=h('input',{type:'search',placeholder:'Search job titles','aria-label':'Search jobs'});
- const draw=()=>{list.replaceChildren();const k=q.trim().toLowerCase();const js=jobs.filter(j=>!k||j.title.toLowerCase().includes(k));
+let jobs=[],contact={},q='';
+function apply(){const c=contact,r=[];
+ if(c.email)r.push(h('a',{href:'mailto:'+c.email},'Email: '+c.email));
+ if(c.phone)r.push(h('a',{href:'tel:'+c.phone.replace(/\s/g,'')},'Phone: '+c.phone));
+ if(c.viber)r.push(h('a',{href:'viber://chat?number='+encodeURIComponent(c.viber.replace(/[\s-]/g,''))},'Viber: '+c.viber));
+ return r.length?h('div',{class:'card apply'},h('h3',null,'How to apply'),h('p',{class:'m'},'Send your CV and the position you are applying for to:'),h('div',{class:'ct'},r)):null}
+function pub(){const list=h('div'),box=h('input',{type:'search',placeholder:'Search job titles or departments','aria-label':'Search jobs'});
+ const draw=()=>{list.replaceChildren();const k=q.trim().toLowerCase();const js=jobs.filter(j=>!k||(j.title+' '+meta(j)).toLowerCase().includes(k));
   if(!js.length){list.append(h('div',{class:'empty'},jobs.length?'No matching positions.':'No open positions at the moment.'));return}
-  js.forEach(j=>{const hd=h('button',{class:'head','aria-expanded':'false'},h('div',{class:'t'},j.title),h('span',{class:'chev'}));
+  js.forEach(j=>{const hd=h('button',{class:'head','aria-expanded':'false'},h('div',null,h('div',{class:'t'},j.title),h('div',{class:'m'},meta(j))),h('span',{class:'chev'}));
    const pn=h('div',{class:'panel',hidden:''},h('h4',null,'Requirements'),h('ul',null,j.reqs.map(r=>h('li',null,r))));const it=h('div',{class:'job'},hd,pn);
    hd.onclick=()=>{const o=pn.hidden;pn.hidden=!o;it.classList.toggle('open',o);hd.setAttribute('aria-expanded',o)};list.append(it)})};
  box.oninput=()=>{q=box.value;draw()};draw();
- app.replaceChildren(h('h1',null,'Positions at uab'),h('p',{class:'sub'},'See what each position at uab requires.'),box,list)}
-fetch('jobs.json?'+Date.now()).then(r=>r.json()).then(d=>{jobs=d.jobs||[];pub()}).catch(()=>{app.replaceChildren(h('div',{class:'empty'},'Unable to load positions.'))});
+ app.replaceChildren(h('h1',null,'Positions at uab'),h('p',{class:'sub'},'See what each position at uab requires.'),box,list,apply())}
+fetch('jobs.json?'+Date.now()).then(r=>r.json()).then(d=>{jobs=d.jobs||[];contact=d.contact||{};pub()}).catch(()=>{app.replaceChildren(h('div',{class:'empty'},'Unable to load positions.'))});
 </script></body></html>
